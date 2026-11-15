@@ -3,6 +3,7 @@
 #include <string.h>
 #include <stdio.h>
 #include <errno.h>
+#include <stdint.h>
 
 #include "ds_str.h"
 #include "ds_array.h"
@@ -10,6 +11,8 @@
 #include "xtree_err.h"
 #include "xtree.h"
 
+#define U(s)      ((unsigned char *)s)
+#define C(s)      ((char *)s)
 
 static unsigned char *str_replace (struct xtree_errobj_t *err,
                                    unsigned char **dst, const unsigned char *src)
@@ -197,10 +200,12 @@ union atom_t {
 struct xtree_node_t {
   enum xtree_node_type_t type;  // Type of this node
 
+  uint64_t flags;               // Caller can store arbitrary flags.
+
   unsigned char *name;          // Optional name for this node
-  xtree_node_t *parent;         // Parent node, or NULL if no parent
-  ds_array_t *attrs;            // xtree_kv_t pointers
-  union atom_t atom;            // Node data or an array of children
+  xtree_node_t  *parent;        // Parent node, or NULL if no parent
+  ds_array_t    *attrs;         // xtree_kv_t pointers
+  union atom_t   atom;          // Node data or an array of children
 };
 
 
@@ -808,7 +813,7 @@ size_t xtree_node_attr_count (const xtree_node_t *node)
   return node ? ds_array_length (node->attrs) : 0;
 }
 
-const unsigned char *xtree_node_attr_value_set (struct xtree_errobj_t *err,
+const unsigned char *xtree_node_attr_name_value_set (struct xtree_errobj_t *err,
                                                 xtree_node_t *node,
                                                 const unsigned char *name,
                                                 const unsigned char *value)
@@ -827,7 +832,7 @@ const unsigned char *xtree_node_attr_value_set (struct xtree_errobj_t *err,
   return xtree_kv_value_set (err, found, value);
 }
 
-const unsigned char *xtree_node_attr_value_get (struct xtree_errobj_t *err,
+const unsigned char *xtree_node_attr_name_value_get (struct xtree_errobj_t *err,
                                                 const xtree_node_t *node,
                                                 const unsigned char *name, size_t n)
 {
@@ -843,7 +848,7 @@ const unsigned char *xtree_node_attr_value_get (struct xtree_errobj_t *err,
   return kv->value;
 }
 
-const unsigned char *xtree_node_attr_value_get1 (struct xtree_errobj_t *err,
+const unsigned char *xtree_node_attr_name_value_get1 (struct xtree_errobj_t *err,
                                                  const xtree_node_t *node,
                                                  const unsigned char *name)
 {
@@ -864,5 +869,51 @@ const unsigned char *xtree_node_attr_value_get1 (struct xtree_errobj_t *err,
   return xtree_kv_value_get (err, found);
 }
 
+const unsigned char *xtree_node_attr_name_get (const xtree_node_t *node, size_t i)
+{
+  if (!node)
+    return U("");
+
+  xtree_kv_t *kv = ds_array_get (node->attrs, i);
+  if (!kv)
+    return NULL;
+
+  return kv->name;
+}
+
+const unsigned char *xtree_node_attr_value_get (const xtree_node_t *node, size_t i)
+{
+  if (!node)
+    return U("");
+
+  xtree_kv_t *kv = ds_array_get (node->attrs, i);
+  if (!kv)
+    return NULL;
+
+  return kv->value;
+}
+
+void xtree_node_flag_setbit (xtree_node_t *node, uint8_t flagnum)
+{
+  if (node) {
+    node->flags |= ((uint64_t)1 << (uint64_t)flagnum);
+  }
+}
+
+void xtree_node_flag_clrbit (xtree_node_t *node, uint8_t flagnum)
+{
+  if (node) {
+    node->flags &= ~((uint64_t)1 << (uint64_t)flagnum);
+  }
+}
+
+bool xtree_node_flag_getbit (xtree_node_t *node, uint8_t flagnum)
+{
+  bool ret = false;
+  if (node) {
+    ret = node->flags & ((uint64_t)1 << (uint64_t)flagnum) ? true : false;
+  }
+  return ret;
+}
 
 

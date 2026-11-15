@@ -4,6 +4,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <stdint.h>
 
 
 #include <unistd.h>
@@ -141,13 +142,13 @@ static int basic_test (void)
     goto cleanup;
   }
 
-  if (!(xtree_node_attr_value_set (&err, rootnode, U ("n1"), U ("v-two")))) {
+  if (!(xtree_node_attr_name_value_set (&err, rootnode, U ("n1"), U ("v-two")))) {
     PERROR ("Failed to reset the name of the attribute\n");
     goto cleanup;
   }
 
   const unsigned char *tmp = NULL;
-  if (!(tmp = xtree_node_attr_value_get1 (&err, rootnode, U ("n1")))) {
+  if (!(tmp = xtree_node_attr_name_value_get1 (&err, rootnode, U ("n1")))) {
     PERROR ("Failed to retrieve the node attribute value\n");
     goto cleanup;
   }
@@ -385,7 +386,7 @@ static int test_attribute_add_get (void)
     goto cleanup;
   }
 
-  const unsigned char *retrieved = xtree_node_attr_value_get1 (&err, node, key);
+  const unsigned char *retrieved = xtree_node_attr_name_value_get1 (&err, node, key);
   if (!retrieved || ustrcmp (retrieved, val) != 0) {
     PERROR("Failed to retrieve attribute or mismatch\n");
     goto cleanup;
@@ -421,14 +422,14 @@ static int test_attribute_update (void)
   xtree_node_attr_new (&err, node, key, U ("100"));
 
   const unsigned char *new_val = U ("200");
-  const unsigned char *res = xtree_node_attr_value_set (&err, node, key, new_val);
+  const unsigned char *res = xtree_node_attr_name_value_set (&err, node, key, new_val);
 
   if (!res || ustrcmp (res, new_val) != 0) {
     PERROR("Failed to update attribute\n");
     goto cleanup;
   }
 
-  const unsigned char *check = xtree_node_attr_value_get1 (&err, node, key);
+  const unsigned char *check = xtree_node_attr_name_value_get1 (&err, node, key);
   if (!check) {
     PERROR ("Attribute retrieval returned NULL\n");
     goto cleanup;
@@ -464,7 +465,7 @@ static int test_attribute_update_nonexistent (void)
     goto cleanup;
   }
 
-  const unsigned char *res = xtree_node_attr_value_set (&err, node, U ("nonexistent"), U ("val"));
+  const unsigned char *res = xtree_node_attr_name_value_set (&err, node, U ("nonexistent"), U ("val"));
   if (res != NULL) {
     PERROR("Setting nonexistent attribute should return NULL per spec\n");
     goto cleanup;
@@ -501,14 +502,14 @@ static int test_attribute_duplicate_names (void)
   xtree_node_attr_new (&err, node, key, U ("red"));
   xtree_node_attr_new (&err, node, key, U ("blue"));
 
-  const unsigned char *res = xtree_node_attr_value_get1 (&err, node, key);
+  const unsigned char *res = xtree_node_attr_name_value_get1 (&err, node, key);
   if (!res || ustrcmp (res, U ("red")) != 0) {
     PERROR("get1 did not return the first attribute\n");
     goto cleanup;
   }
 
-  xtree_node_attr_value_set (&err, node, key, U ("green"));
-  res = xtree_node_attr_value_get1 (&err, node, key);
+  xtree_node_attr_name_value_set (&err, node, key, U ("green"));
+  res = xtree_node_attr_name_value_get1 (&err, node, key);
   if (!res || ustrcmp (res, U ("green")) != 0) {
     PERROR("Updating did not update the first attribute\n");
     goto cleanup;
@@ -1399,9 +1400,9 @@ static int test_attr_value_get_named_ordinal (void)
   // The ordinal counts only attributes of the specified name: the 0th
   // "color" is "red", the 1st is "blue", and the duplicate "color"s do
   // not shift the 0th "size".
-  const unsigned char *c0 = xtree_node_attr_value_get (&err, node, U ("color"), 0);
-  const unsigned char *c1 = xtree_node_attr_value_get (&err, node, U ("color"), 1);
-  const unsigned char *s0 = xtree_node_attr_value_get (&err, node, U ("size"), 0);
+  const unsigned char *c0 = xtree_node_attr_name_value_get (&err, node, U ("color"), 0);
+  const unsigned char *c1 = xtree_node_attr_name_value_get (&err, node, U ("color"), 1);
+  const unsigned char *s0 = xtree_node_attr_name_value_get (&err, node, U ("size"), 0);
 
   if (!c0 || ustrcmp (c0, U ("red")) != 0) {
     PERROR("0th [color] expected [red], got [%s]\n", c0 ? CS (c0) : "(null)");
@@ -1419,7 +1420,7 @@ static int test_attr_value_get_named_ordinal (void)
   // Requesting the 2nd "color" when only two exist is out of bounds and
   // must return NULL with the error object set.
   xtree_errobj_reset (&err, 1024);
-  if (xtree_node_attr_value_get (&err, node, U ("color"), 2) != NULL) {
+  if (xtree_node_attr_name_value_get (&err, node, U ("color"), 2) != NULL) {
     PERROR("Out-of-range ordinal should return NULL\n");
     goto cleanup;
   }
@@ -1430,19 +1431,19 @@ static int test_attr_value_get_named_ordinal (void)
 
   // An unknown name must also fail.
   xtree_errobj_reset (&err, 1024);
-  if (xtree_node_attr_value_get (&err, node, U ("nonexistent"), 0) != NULL) {
+  if (xtree_node_attr_name_value_get (&err, node, U ("nonexistent"), 0) != NULL) {
     PERROR("Unknown attribute name should return NULL\n");
     goto cleanup;
   }
 
   // Neither node nor name may be NULL.
   xtree_errobj_reset (&err, 1024);
-  if (xtree_node_attr_value_get (&err, NULL, U ("color"), 0) != NULL) {
+  if (xtree_node_attr_name_value_get (&err, NULL, U ("color"), 0) != NULL) {
     PERROR("NULL node should return NULL\n");
     goto cleanup;
   }
   xtree_errobj_reset (&err, 1024);
-  if (xtree_node_attr_value_get (&err, node, NULL, 0) != NULL) {
+  if (xtree_node_attr_name_value_get (&err, node, NULL, 0) != NULL) {
     PERROR("NULL name should return NULL\n");
     goto cleanup;
   }
@@ -1479,16 +1480,16 @@ static int test_attr_duplicate_names_get1_vs_ordinal (void)
   xtree_node_attr_new (&err, node, U ("k"), U ("v3"));
 
   // get1 returns the first match
-  const unsigned char *first = xtree_node_attr_value_get1 (&err, node, U ("k"));
+  const unsigned char *first = xtree_node_attr_name_value_get1 (&err, node, U ("k"));
   if (!first || ustrcmp (first, U ("v1")) != 0) {
     PERROR("get1 expected [v1], got [%s]\n", first ? CS (first) : "(null)");
     goto cleanup;
   }
 
   // The ordinal get should expose all three in insertion order
-  const unsigned char *i0 = xtree_node_attr_value_get (&err, node, U ("k"), 0);
-  const unsigned char *i1 = xtree_node_attr_value_get (&err, node, U ("k"), 1);
-  const unsigned char *i2 = xtree_node_attr_value_get (&err, node, U ("k"), 2);
+  const unsigned char *i0 = xtree_node_attr_name_value_get (&err, node, U ("k"), 0);
+  const unsigned char *i1 = xtree_node_attr_name_value_get (&err, node, U ("k"), 1);
+  const unsigned char *i2 = xtree_node_attr_name_value_get (&err, node, U ("k"), 2);
   if (!i0 || ustrcmp (i0, U ("v1")) != 0 ||
       !i1 || ustrcmp (i1, U ("v2")) != 0 ||
       !i2 || ustrcmp (i2, U ("v3")) != 0) {

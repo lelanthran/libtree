@@ -52,6 +52,7 @@ extern "C" {
 // not free or mutate the returned value.
 const char *xtree_node_type_string (enum xtree_node_type_t type);
 
+
 // Create a new node using the specified node as a parent. If no parent is
 // specified then the returned node is a root node. On error NULL is returned
 // and extended error information is stored in the mandatory `err` parameter.
@@ -61,14 +62,17 @@ xtree_node_t *xtree_node_new (struct xtree_errobj_t *err,
                               xtree_node_t *parent,
                               const unsigned char *optional_name,
                               enum xtree_node_type_t type);
+
 xtree_node_t *xtree_node_new_atom (struct xtree_errobj_t *err,
                                    xtree_node_t *parent,
                                    const unsigned char *optional_name,
                                    const unsigned char *value, ...);
+
 xtree_node_t *xtree_node_new_atomv (struct xtree_errobj_t *err,
                                     xtree_node_t *parent,
                                     const unsigned char *optional_name,
                                     const unsigned char *value, va_list ap);
+
 
 // Free the specified node, removing it from any parent if necessary. Also
 // sets the pointer to NULL so callers can call this multiple times with the
@@ -80,6 +84,7 @@ void xtree_node_free (xtree_node_t **node);
 // Dump the node recursively. Used only during testing. If `outf` is NULL,
 // stdout is used.
 void xtree_node_dump_file (const xtree_node_t *node, FILE *outf, size_t depth);
+
 
 // Dump the node recursively. Used only during testing. Caller must free the
 // returned value.
@@ -95,9 +100,11 @@ const unsigned char *xtree_node_name_set (struct xtree_errobj_t *err,
                                           xtree_node_t *node,
                                           const unsigned char *name);
 
+
 // Return the type of the node. This can only be set during node creation. On
 // success the node type is returned, on error _UNKNOWN is returned.
 enum xtree_node_type_t xtree_node_type_get (const xtree_node_t *node);
+
 
 // Return the parent of the node (which is NULL in the event of the node being
 // a root node), or NULL on error. Extended error information is available in
@@ -105,16 +112,19 @@ enum xtree_node_type_t xtree_node_type_get (const xtree_node_t *node);
 xtree_node_t *xtree_node_parent (struct xtree_errobj_t *err,
                                  const xtree_node_t *node);
 
+
 // Set/get the value of a node. Only applies to nodes of type _ATOM, returns
 // error for all other nodes with extended error information in the mandatory
 // `err` parameter. The caller must not free or mutate the returned value.
 const unsigned char *xtree_node_value_get (struct xtree_errobj_t *err,
                                            const xtree_node_t *node);
+
 // Returns the node's new value on success. Only applies to nodes of type
 // _ATOM.
 const unsigned char *xtree_node_value_set (struct xtree_errobj_t *err,
                                            xtree_node_t *node,
                                            const unsigned char *value);
+
 // Appends the specified string to the value stored in the node. Only applies
 // to nodes of type _ATOM. If no existing value is stored, then the `extra`
 // parameter is stored. Returns the node's new value on success.
@@ -207,28 +217,37 @@ size_t xtree_node_attr_count (const xtree_node_t *node);
 // Set the first attribute with the specified name to the specified value, or
 // return NULL if the attribute does not exist with extended error information
 // stored in the mandatory `err` parameter. All parameters must be non-NULL.
-const unsigned char *xtree_node_attr_value_set (struct xtree_errobj_t *err,
-                                                xtree_node_t *node,
-                                                const unsigned char *name,
-                                                const unsigned char *value);
+const unsigned char *xtree_node_attr_name_value_set (struct xtree_errobj_t *err,
+                                                     xtree_node_t *node,
+                                                     const unsigned char *name,
+                                                     const unsigned char *value);
 
 // Return the n'th attribute of the specified name, or NULL if the attribute
 // does not exist or if an error occurred. Error information is stored in the
 // mandatory `err` parameter.Neither node nor name can be NULL, and will
 // result in an error. If `n` is out of bounds (i.e. there are two attributes
 // with `name` but the third one is requested) then an error is returned.
-const unsigned char *xtree_node_attr_value_get (struct xtree_errobj_t *err,
-                                                const xtree_node_t *node,
-                                                const unsigned char *name, size_t n);
+const unsigned char *xtree_node_attr_name_value_get (struct xtree_errobj_t *err,
+                                                     const xtree_node_t *node,
+                                                     const unsigned char *name, size_t n);
 
 // Return the first attribute of the specified name, or NULL if the attribute
 // does not exist or if an error occurred. Error information is stored in the
 // mandatory `err` parameter. Neither node nor name can be NULL, and will
 // result in an error.
-const unsigned char *xtree_node_attr_value_get1 (struct xtree_errobj_t *err,
-                                                 const xtree_node_t *node,
-                                                 const unsigned char *name);
+const unsigned char *xtree_node_attr_name_value_get1 (struct xtree_errobj_t *err,
+                                                      const xtree_node_t *node,
+                                                      const unsigned char *name);
+// Get the i'th name and the i'th value
+const unsigned char *xtree_node_attr_name_get (const xtree_node_t *node, size_t i);
+const unsigned char *xtree_node_attr_value_get (const xtree_node_t *node, size_t i);
 
+
+// Set/clear/get flags. Note that only 64 bitflags are available (0-63). A
+// flagnum larger than 63 is ignored.
+void xtree_node_flag_setbit (xtree_node_t *node, uint8_t flagnum);
+void xtree_node_flag_clrbit (xtree_node_t *node, uint8_t flagnum);
+bool xtree_node_flag_getbit (xtree_node_t *node, uint8_t flagnum);
 
 
 #ifdef __cplusplus
